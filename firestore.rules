@@ -1,0 +1,439 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isPrimaryAdmin() {
+      return isVerifiedUser() && request.auth.token.email.lower() == 'jiad_1983@hotmail.com';
+    }
+
+    function isAdmin() {
+      return isPrimaryAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidHash(h) {
+      return h is string && h.size() >= 16 && h.size() <= 128 && h.matches('^[a-f0-9]+$');
+    }
+
+    function isEventExists(eventId) {
+      return exists(/databases/$(database)/documents/events/$(eventId));
+    }
+
+    function isEventOpenJoin(eventId) {
+      return get(/databases/$(database)/documents/events/$(eventId)).data.openCommitteeJoin == true;
+    }
+
+    function isEventGoogleMember(eventId) {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/events/$(eventId)/members/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/events/$(eventId)/members/$(request.auth.uid)).data.status == 'active';
+    }
+
+    function isActiveCodeSession(eventId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/events/$(eventId)/sessions/$(request.auth.uid)) &&
+        exists(/databases/$(database)/documents/events/$(eventId)/accessCodes/$(get(/databases/$(database)/documents/events/$(eventId)/sessions/$(request.auth.uid)).data.codeHash)) &&
+        get(/databases/$(database)/documents/events/$(eventId)/accessCodes/$(get(/databases/$(database)/documents/events/$(eventId)/sessions/$(request.auth.uid)).data.codeHash)).data.status == 'active';
+    }
+
+    function isAuthorizedRecorder(eventId) {
+      return isAdmin() || isEventGoogleMember(eventId) || isActiveCodeSession(eventId);
+    }
+
+    // --- Validation Blueprints (verbatim synced with firebase-blueprint.json) ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'stationLabel', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'stationLabel', 'updatedAt']) &&
+        data.uid is string && data.uid == userId && data.uid == request.auth.uid &&
+        data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.email is string && data.email.size() <= 160 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.stationLabel is string && data.stationLabel.size() <= 60 &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidEvent(data, eventId) {
+      return data.keys().hasAll([
+          'id', 'title', 'templeName', 'location', 'yearBE',
+          'targetAmount', 'openCommitteeJoin', 'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'templeName', 'location', 'yearBE',
+          'targetAmount', 'openCommitteeJoin', 'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == eventId &&
+        data.id.size() >= 1 && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+        data.templeName is string && data.templeName.size() >= 2 && data.templeName.size() <= 120 &&
+        data.location is string && data.location.size() >= 2 && data.location.size() <= 200 &&
+        data.yearBE is number && data.yearBE >= 2500 && data.yearBE <= 2700 &&
+        data.targetAmount is number && data.targetAmount >= 0 && data.targetAmount <= 100000000 &&
+        data.openCommitteeJoin is bool &&
+        data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+        data.createdByUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidMember(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'stationLabel', 'role', 'status', 'joinedAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'stationLabel', 'role', 'status', 'joinedAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid == userId &&
+        data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.stationLabel is string && data.stationLabel.size() <= 60 &&
+        data.role in ['admin', 'recorder'] &&
+        data.status in ['active', 'pending', 'revoked'] &&
+        data.joinedAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidAccessCode(data, codeHash) {
+      return data.keys().hasAll([
+          'codeHash', 'displayName', 'stationLabel', 'status', 'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'codeHash', 'displayName', 'stationLabel', 'status', 'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidHash(data.codeHash) && data.codeHash == codeHash &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.stationLabel is string && data.stationLabel.size() <= 60 &&
+        data.status in ['active', 'revoked'] &&
+        data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+        data.createdByUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidAdminCodeRecord(data, codeHash) {
+      return data.keys().hasAll([
+          'codeHash', 'plainCode', 'displayName', 'stationLabel', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'codeHash', 'plainCode', 'displayName', 'stationLabel', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidHash(data.codeHash) && data.codeHash == codeHash &&
+        data.plainCode is string && data.plainCode.size() >= 4 && data.plainCode.size() <= 24 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.stationLabel is string && data.stationLabel.size() <= 60 &&
+        data.status in ['active', 'revoked'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidRecorderSession(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'codeHash', 'displayName', 'stationLabel', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'codeHash', 'displayName', 'stationLabel', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid == userId && data.uid == request.auth.uid &&
+        data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isValidHash(data.codeHash) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.stationLabel is string && data.stationLabel.size() <= 60 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidCategoryForType(txType, category) {
+      return (txType == 'income' && category in ['sai', 'khru', 'general', 'online']) ||
+        (txType == 'expense' && category in [
+          'expense_food', 'expense_equipment', 'expense_offering',
+          'expense_transport', 'expense_print', 'expense_other'
+        ]);
+    }
+
+    function isValidTransaction(data, txId) {
+      return data.keys().hasAll([
+          'id', 'type', 'category', 'amount', 'donorOrTitle', 'groupRef',
+          'paymentMethod', 'stationLabel', 'note', 'receiptNo',
+          'eventDate', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'type', 'category', 'amount', 'donorOrTitle', 'groupRef',
+          'paymentMethod', 'stationLabel', 'note', 'receiptNo',
+          'eventDate', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == txId &&
+        data.id.size() >= 1 && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.type in ['income', 'expense'] &&
+        data.category is string && isValidCategoryForType(data.type, data.category) &&
+        data.amount is number && data.amount > 0 && data.amount <= 50000000 &&
+        data.donorOrTitle is string && data.donorOrTitle.size() >= 1 && data.donorOrTitle.size() <= 140 &&
+        data.groupRef is string && data.groupRef.size() <= 80 &&
+        data.paymentMethod in ['cash', 'transfer'] &&
+        data.stationLabel is string && data.stationLabel.size() <= 60 &&
+        data.note is string && data.note.size() <= 280 &&
+        data.receiptNo is string && data.receiptNo.size() <= 32 &&
+        data.eventDate is string && data.eventDate.size() == 10 && data.eventDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+        data.createdByUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 80 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidAdminMarker(data, userId) {
+      return data.keys().hasAll(['uid', 'grantedAt']) &&
+        data.keys().hasOnly(['uid', 'grantedAt']) &&
+        data.uid is string && data.uid == userId &&
+        data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.grantedAt is timestamp && data.grantedAt == request.time;
+    }
+
+    // --- Collection: /users/{userId} (PII isolated) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().email == request.auth.token.email;
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'stationLabel', 'updatedAt']);
+      allow delete: if isPrimaryAdmin() && isValidId(userId);
+    }
+
+    // --- Collection: /admins/{userId} ---
+    // Only the primary owner admin can grant or revoke co-admin privileges.
+    match /admins/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isPrimaryAdmin() && isValidId(userId) &&
+        isValidAdminMarker(incoming(), userId);
+      allow update: if false;
+      allow delete: if isPrimaryAdmin() && isValidId(userId) && userId != request.auth.uid;
+    }
+
+    // --- Collection: /events/{eventId} ---
+    match /events/{eventId} {
+      allow get: if isValidId(eventId) && (isVerifiedUser() || isActiveCodeSession(eventId));
+      allow list: if isVerifiedUser() && (
+        existing().openCommitteeJoin == true ||
+        existing().createdByUid == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isVerifiedUser() && isValidId(eventId) &&
+        isValidEvent(incoming(), eventId) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() && isValidId(eventId) &&
+        isValidEvent(incoming(), eventId) &&
+        incoming().id == existing().id &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'templeName', 'location', 'yearBE', 'targetAmount', 'openCommitteeJoin', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isPrimaryAdmin() && isValidId(eventId);
+
+      // --- Subcollection: /events/{eventId}/members/{userId} ---
+      match /members/{userId} {
+        allow get: if isSignedIn() && isValidId(eventId) && isValidId(userId) && (
+          isOwner(userId) || isAuthorizedRecorder(eventId)
+        );
+        allow list: if isSignedIn() && isValidId(eventId) && isAuthorizedRecorder(eventId);
+        allow create: if isVerifiedUser() && isValidId(eventId) && isValidId(userId) &&
+          isValidMember(incoming(), userId) &&
+          incoming().joinedAt == request.time &&
+          isEventExists(eventId) && (
+            isPrimaryAdmin() ||
+            (isAdmin() && incoming().role == 'recorder') ||
+            (
+              isOwner(userId) &&
+              incoming().role == 'recorder' &&
+              (incoming().status == 'pending' || (incoming().status == 'active' && isEventOpenJoin(eventId)))
+            )
+          );
+        allow update: if isVerifiedUser() && isValidId(eventId) && isValidId(userId) &&
+          isValidMember(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().joinedAt == existing().joinedAt && (
+            (isPrimaryAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'stationLabel', 'role', 'status', 'updatedAt'
+            ])) ||
+            (
+              isAdmin() &&
+              existing().role == 'recorder' &&
+              incoming().role == 'recorder' &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'displayName', 'stationLabel', 'status', 'updatedAt'
+              ])
+            ) ||
+            (
+              isOwner(userId) &&
+              existing().status == 'active' &&
+              incoming().role == existing().role &&
+              incoming().status == existing().status &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'displayName', 'stationLabel', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isValidId(eventId) && isValidId(userId) && (
+          isPrimaryAdmin() || (isAdmin() && existing().role == 'recorder')
+        );
+      }
+
+      // --- Subcollection: /events/{eventId}/accessCodes/{codeHash} ---
+      // Hashed codes for no-Google recorder sign-in. Exact hash lookup only; listing restricted to admin.
+      match /accessCodes/{codeHash} {
+        allow get: if isSignedIn() && isValidId(eventId) && isValidHash(codeHash);
+        allow list: if isSignedIn() && isValidId(eventId) && isAuthorizedRecorder(eventId);
+        allow create: if isVerifiedUser() && isValidId(eventId) && isValidHash(codeHash) &&
+          isValidAccessCode(incoming(), codeHash) &&
+          incoming().createdByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          isEventExists(eventId) &&
+          isAdmin();
+        allow update: if isVerifiedUser() && isValidId(eventId) && isValidHash(codeHash) &&
+          isValidAccessCode(incoming(), codeHash) &&
+          incoming().codeHash == existing().codeHash &&
+          incoming().createdByUid == existing().createdByUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'stationLabel', 'status', 'updatedAt'
+          ]) &&
+          isAdmin();
+        allow delete: if isAdmin() && isValidId(eventId) && isValidHash(codeHash);
+      }
+
+      // --- Subcollection: /events/{eventId}/adminCodes/{codeHash} ---
+      // Admin-only plaintext backup so admin can view & copy issued codes to share with recorders.
+      match /adminCodes/{codeHash} {
+        allow get: if isAdmin() && isValidId(eventId) && isValidHash(codeHash);
+        allow list: if isAdmin() && isValidId(eventId);
+        allow create: if isVerifiedUser() && isValidId(eventId) && isValidHash(codeHash) &&
+          isValidAdminCodeRecord(incoming(), codeHash) &&
+          incoming().createdAt == request.time &&
+          isEventExists(eventId) &&
+          isAdmin();
+        allow update: if isVerifiedUser() && isValidId(eventId) && isValidHash(codeHash) &&
+          isValidAdminCodeRecord(incoming(), codeHash) &&
+          incoming().codeHash == existing().codeHash &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'stationLabel', 'status', 'updatedAt'
+          ]) &&
+          isAdmin();
+        allow delete: if isAdmin() && isValidId(eventId) && isValidHash(codeHash);
+      }
+
+      // --- Subcollection: /events/{eventId}/sessions/{userId} ---
+      // Anonymous Auth session bound strictly to an active hashed access code.
+      match /sessions/{userId} {
+        allow get: if isSignedIn() && isValidId(eventId) && isValidId(userId) && (
+          request.auth.uid == userId || isAdmin()
+        );
+        allow list: if isAdmin() && isValidId(eventId);
+        allow create: if isSignedIn() && isValidId(eventId) && isValidId(userId) &&
+          request.auth.uid == userId &&
+          isValidRecorderSession(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          isEventExists(eventId) &&
+          exists(/databases/$(database)/documents/events/$(eventId)/accessCodes/$(incoming().codeHash)) &&
+          get(/databases/$(database)/documents/events/$(eventId)/accessCodes/$(incoming().codeHash)).data.status == 'active' &&
+          incoming().displayName == get(/databases/$(database)/documents/events/$(eventId)/accessCodes/$(incoming().codeHash)).data.displayName;
+        allow update: if isSignedIn() && isValidId(eventId) && isValidId(userId) &&
+          request.auth.uid == userId &&
+          isValidRecorderSession(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt && (
+            // Allow updating stationLabel while session code remains active
+            (
+              incoming().codeHash == existing().codeHash &&
+              incoming().displayName == existing().displayName &&
+              isActiveCodeSession(eventId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['stationLabel', 'updatedAt'])
+            ) ||
+            // Allow switching to another valid active access code
+            (
+              exists(/databases/$(database)/documents/events/$(eventId)/accessCodes/$(incoming().codeHash)) &&
+              get(/databases/$(database)/documents/events/$(eventId)/accessCodes/$(incoming().codeHash)).data.status == 'active' &&
+              incoming().displayName == get(/databases/$(database)/documents/events/$(eventId)/accessCodes/$(incoming().codeHash)).data.displayName &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['codeHash', 'displayName', 'stationLabel', 'updatedAt'])
+            )
+          );
+        allow delete: if isSignedIn() && isValidId(eventId) && isValidId(userId) && (
+          request.auth.uid == userId || isAdmin()
+        );
+      }
+
+      // --- Subcollection: /events/{eventId}/transactions/{txId} ---
+      match /transactions/{txId} {
+        allow get: if isSignedIn() && isValidId(eventId) && isValidId(txId) && isAuthorizedRecorder(eventId);
+        allow list: if isSignedIn() && isValidId(eventId) && isAuthorizedRecorder(eventId);
+        allow create: if isSignedIn() && isValidId(eventId) && isValidId(txId) &&
+          isValidTransaction(incoming(), txId) &&
+          incoming().createdByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          isEventExists(eventId) && (
+            isAdmin() ||
+            isEventGoogleMember(eventId) ||
+            (
+              isActiveCodeSession(eventId) &&
+              incoming().createdByName == get(/databases/$(database)/documents/events/$(eventId)/sessions/$(request.auth.uid)).data.displayName
+            )
+          );
+        allow update: if isSignedIn() && isValidId(eventId) && isValidId(txId) &&
+          isValidTransaction(incoming(), txId) &&
+          incoming().id == existing().id &&
+          incoming().createdByUid == existing().createdByUid &&
+          incoming().createdByName == existing().createdByName &&
+          incoming().receiptNo == existing().receiptNo &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'type', 'category', 'amount', 'donorOrTitle', 'groupRef',
+            'paymentMethod', 'stationLabel', 'note',
+            'eventDate', 'updatedAt'
+          ]) &&
+          (isAdmin() || (isAuthorizedRecorder(eventId) && existing().createdByUid == request.auth.uid));
+        allow delete: if isSignedIn() && isValidId(eventId) && isValidId(txId) && (
+          isAdmin() || (isAuthorizedRecorder(eventId) && existing().createdByUid == request.auth.uid)
+        );
+      }
+    }
+  }
+}

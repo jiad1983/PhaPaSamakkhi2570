@@ -1,0 +1,440 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private committee user profile storing PII isolated from shared event collections.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "stationLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "stationLabel", "updatedAt"]
+    },
+    "PhaPaEvent": {
+      "title": "PhaPaEvent",
+      "description": "Configuration and metadata for a temple Pha Pa Samakkhi fundraising event.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "templeName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "yearBE": {
+          "type": "number"
+        },
+        "targetAmount": {
+          "type": "number"
+        },
+        "openCommitteeJoin": {
+          "type": "boolean"
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "templeName",
+        "location",
+        "yearBE",
+        "targetAmount",
+        "openCommitteeJoin",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommitteeMember": {
+      "title": "CommitteeMember",
+      "description": "Google-authenticated committee member access record under an event. Contains no PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "stationLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "recorder"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "pending", "revoked"]
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "stationLabel",
+        "role",
+        "status",
+        "joinedAt",
+        "updatedAt"
+      ]
+    },
+    "AccessCode": {
+      "title": "AccessCode",
+      "description": "Hashed committee access code for no-Google recorder sign-in (document ID is SHA-256 hash).",
+      "type": "object",
+      "properties": {
+        "codeHash": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "stationLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "revoked"]
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "codeHash",
+        "displayName",
+        "stationLabel",
+        "status",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminCodeRecord": {
+      "title": "AdminCodeRecord",
+      "description": "Admin-only record storing the displayable committee access code for sharing with recorders.",
+      "type": "object",
+      "properties": {
+        "codeHash": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "plainCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "stationLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "revoked"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "codeHash",
+        "plainCode",
+        "displayName",
+        "stationLabel",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RecorderSession": {
+      "title": "RecorderSession",
+      "description": "Active anonymous Firebase Auth session bound to a verified active committee access code.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "codeHash": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "stationLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "codeHash",
+        "displayName",
+        "stationLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Single income or expense ledger entry for the Pha Pa Samakkhi event.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["income", "expense"]
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "sai",
+            "khru",
+            "general",
+            "online",
+            "expense_food",
+            "expense_equipment",
+            "expense_offering",
+            "expense_transport",
+            "expense_print",
+            "expense_other"
+          ]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "donorOrTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "groupRef": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["cash", "transfer"]
+        },
+        "stationLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "receiptNo": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "eventDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "category",
+        "amount",
+        "donorOrTitle",
+        "groupRef",
+        "paymentMethod",
+        "stationLabel",
+        "note",
+        "receiptNo",
+        "eventDate",
+        "createdByUid",
+        "createdByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Marker document granting admin privileges to a specific user UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles isolated for PII protection."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Admin role markers controlled exclusively by existing admins."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/PhaPaEvent" },
+      "description": "Pha Pa Samakkhi event settings and metadata."
+    },
+    "/events/{eventId}/members/{userId}": {
+      "schema": { "$ref": "#/entities/CommitteeMember" },
+      "description": "Authorized Google-login committee members for each event."
+    },
+    "/events/{eventId}/accessCodes/{codeHash}": {
+      "schema": { "$ref": "#/entities/AccessCode" },
+      "description": "Hashed committee access codes enabling no-Google recorder sign-in."
+    },
+    "/events/{eventId}/adminCodes/{codeHash}": {
+      "schema": { "$ref": "#/entities/AdminCodeRecord" },
+      "description": "Admin-only plaintext lookup of issued committee codes."
+    },
+    "/events/{eventId}/sessions/{userId}": {
+      "schema": { "$ref": "#/entities/RecorderSession" },
+      "description": "Active anonymous Auth sessions bound to valid committee access codes."
+    },
+    "/events/{eventId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Real-time income and expense entries recorded by committee members."
+    }
+  }
+}
