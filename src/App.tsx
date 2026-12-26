@@ -83,6 +83,7 @@ import { SummaryView } from './components/SummaryView';
 import { LedgerTable } from './components/LedgerTable';
 import { CommitteeView } from './components/CommitteeView';
 import { DeleteConfirmModal, EditTransactionModal } from './components/TransactionModal';
+import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 
 type TabId = 'entry' | 'counter' | 'summary' | 'ledger' | 'committee';
 
@@ -1242,6 +1243,7 @@ export default function App() {
             </span>
 
             <div className="flex items-center gap-2 shrink-0">
+              <PWAInstallButton />
               {themeToggleBtn}
               <button
                 type="button"
@@ -1425,6 +1427,7 @@ export default function App() {
           </section>
         </main>
         {appFooter}
+        <OfflineIndicator />
       </div>
     );
   }
@@ -1619,16 +1622,19 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: Theme toggle + Sign out */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Zone 3: Install PWA + Theme toggle + Sign out */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <PWAInstallButton />
             {themeToggleBtn}
             <button
               type="button"
               onClick={() => signOut(auth)}
-              className="inline-flex items-center gap-1.5 h-9 px-3 sm:px-3.5 rounded-lg border border-[#E4DFD5] bg-white hover:bg-[#F1EFEA] text-xs font-medium text-[#1C1B18] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+              aria-label="ออกจากระบบ"
+              title="ออกจากระบบ"
+              className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3.5 rounded-lg border border-[#E4DFD5] bg-white hover:bg-[#F1EFEA] text-xs font-medium text-[#1C1B18] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5 shrink-0" />
-              <span>ออกจากระบบ</span>
+              <span className="hidden sm:inline">ออกจากระบบ</span>
             </button>
           </div>
         </div>
@@ -1778,6 +1784,7 @@ export default function App() {
         onClose={() => setDeletingTx(null)}
         onConfirm={handleDeleteTransaction}
       />
+      <OfflineIndicator />
     </div>
   );
 }
