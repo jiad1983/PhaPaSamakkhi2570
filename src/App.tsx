@@ -30,10 +30,13 @@ import {
   Layers,
   LogIn,
   LogOut,
+  Moon,
   ReceiptText,
+  Settings,
   ShieldAlert,
   SquarePen,
-  Users,
+  Sun,
+  SunMoon,
   type LucideIcon,
 } from 'lucide-react';
 import {
@@ -82,7 +85,10 @@ import { DeleteConfirmModal, EditTransactionModal } from './components/Transacti
 type TabId = 'entry' | 'counter' | 'summary' | 'ledger' | 'committee';
 
 const HERO_IMAGE = '/src/assets/images/hero_ubosot_bright_1798134527896.jpg';
-const EMBLEM_IMAGE = '/src/assets/images/logo_wat_modern_1798194115439.jpg';
+const EMBLEM_IMAGE = '/src/assets/images/logo_wat_3d_1798201529248.jpg';
+const TX_LIMIT_STORAGE_KEY = 'wat-prathumwan-tx-limit';
+const DEFAULT_TX_LIMIT = 2000;
+const ALLOWED_TX_LIMITS = [1000, 2000, 3000, 5000];
 
 export default function App() {
   const [authReady, setAuthReady] = useState(false);
@@ -93,6 +99,112 @@ export default function App() {
   const [codeInput, setCodeInput] = useState('');
   const [signingInWithCode, setSigningInWithCode] = useState(false);
   const skipAnonAutoBootstrapRef = useRef(false);
+  const [themeMode, setThemeMode] = useState<'auto' | 'light' | 'dark'>(() => {
+    try {
+      const saved = localStorage.getItem('wat-prathumwan-theme');
+      if (saved === 'light' || saved === 'dark' || saved === 'auto') return saved;
+      return 'auto';
+    } catch {
+      return 'auto';
+    }
+  });
+
+  useEffect(() => {
+    function applyTheme() {
+      const hour = new Date().getHours();
+      const shouldDark =
+        themeMode === 'dark' || (themeMode === 'auto' && (hour >= 18 || hour < 6));
+      document.documentElement.classList.toggle('dark', shouldDark);
+    }
+
+    applyTheme();
+    try {
+      localStorage.setItem('wat-prathumwan-theme', themeMode);
+    } catch {
+      // ignore storage quota errors
+    }
+
+    if (themeMode !== 'auto') return;
+
+    const intervalId = window.setInterval(applyTheme, 30_000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') applyTheme();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [themeMode]);
+
+  function cycleThemeMode() {
+    setThemeMode((prev) => (prev === 'auto' ? 'light' : prev === 'light' ? 'dark' : 'auto'));
+  }
+
+  const themeToggleMeta =
+    themeMode === 'auto'
+      ? {
+          label: 'อัตโนมัติ',
+          title: 'โหมดอัตโนมัติตามเวลาจริง (06:00–17:59 สว่าง · 18:00–05:59 มืด) — กดเพื่อสลับเป็นโหมดกลางวัน',
+          aria: 'โหมดอัตโนมัติตามเวลาจริง กดเพื่อสลับเป็นโหมดกลางวัน',
+        }
+      : themeMode === 'light'
+        ? {
+            label: 'กลางวัน',
+            title: 'โหมดกลางวัน (สว่างตลอด) — กดเพื่อสลับเป็นโหมดกลางคืน',
+            aria: 'โหมดกลางวัน กดเพื่อสลับเป็นโหมดกลางคืน',
+          }
+        : {
+            label: 'กลางคืน',
+            title: 'โหมดกลางคืน (มืดตลอด) — กดเพื่อสลับเป็นโหมดอัตโนมัติ',
+            aria: 'โหมดกลางคืน กดเพื่อสลับเป็นโหมดอัตโนมัติ',
+          };
+
+  const [txLimit, setTxLimit] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem(TX_LIMIT_STORAGE_KEY));
+      if (ALLOWED_TX_LIMITS.includes(saved)) return saved;
+      return DEFAULT_TX_LIMIT;
+    } catch {
+      return DEFAULT_TX_LIMIT;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(TX_LIMIT_STORAGE_KEY, String(txLimit));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [txLimit]);
+
+  const themeToggleBtn = (
+    <button
+      type="button"
+      onClick={cycleThemeMode}
+      aria-label={themeToggleMeta.aria}
+      title={themeToggleMeta.title}
+      className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border border-[#E4DFD5] bg-white hover:bg-[#F1EFEA] text-xs font-medium text-[#1C1B18] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+    >
+      {themeMode === 'auto' ? (
+        <SunMoon className="w-4 h-4 text-[#0F5C4E] shrink-0" aria-hidden="true" />
+      ) : themeMode === 'light' ? (
+        <Sun className="w-4 h-4 text-[#A87A24] shrink-0" aria-hidden="true" />
+      ) : (
+        <Moon className="w-4 h-4 text-[#E5B75C] shrink-0" aria-hidden="true" />
+      )}
+      <span className="hidden sm:inline">{themeToggleMeta.label}</span>
+    </button>
+  );
+
+  const appFooter = (
+    <footer className="border-t border-[#E4DFD5] bg-[#F8F7F4] no-print">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-2.5 text-center text-[11px] text-[#787266] leading-snug">
+        <span>ผู้พัฒนา: </span>
+        <span className="font-medium text-[#0F5C4E]">พระบุญทัน ธมฺมธาตา</span>
+      </div>
+    </footer>
+  );
 
   const [eventData, setEventData] = useState<PhaPaEvent | null>(null);
   const [currentMember, setCurrentMember] = useState<CommitteeMember | null>(null);
@@ -395,14 +507,14 @@ export default function App() {
     return unsub;
   }, [authReady, user, isAuthorized]);
 
-  // Real-time transactions listener (bounded by limit(500))
+  // Real-time transactions listener (bounded by configurable txLimit, default 2,000)
   useEffect(() => {
     if (!authReady || !user || !isAuthorized) return;
     const txPath = `events/${DEFAULT_EVENT_ID}/transactions`;
     const txQuery = query(
       collection(db, 'events', DEFAULT_EVENT_ID, 'transactions'),
       orderBy('createdAt', 'desc'),
-      limit(500),
+      limit(txLimit),
     );
     const unsub = onSnapshot(
       txQuery,
@@ -417,7 +529,7 @@ export default function App() {
       },
     );
     return unsub;
-  }, [authReady, user, isAuthorized]);
+  }, [authReady, user, isAuthorized, txLimit]);
 
   // Real-time members listener
   useEffect(() => {
@@ -1075,13 +1187,13 @@ export default function App() {
           <div className="max-w-[1280px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4 lg:gap-8">
             <span className="inline-flex items-center gap-2.5 shrink-0">
               {!emblemImgFailed && (
-                <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden shrink-0 inline-flex items-center justify-center bg-[#0F5C4E]">
+                <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden shrink-0 inline-flex items-center justify-center bg-[#0F5C4E] shadow-sm">
                   <img
                     src={EMBLEM_IMAGE}
                     alt="ตราสัญลักษณ์วัดประทุมวัน"
                     referrerPolicy="no-referrer"
                     onError={() => setEmblemImgFailed(true)}
-                    className="w-full h-full object-cover scale-[1.06]"
+                    className="w-full h-full object-cover scale-[1.09]"
                   />
                 </span>
               )}
@@ -1110,15 +1222,18 @@ export default function App() {
                 <span>จุดเด่นระบบ</span>
               </a>
             </nav>
-            <button
-              type="button"
-              disabled={signingIn}
-              onClick={handleGoogleSignIn}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F5C4E] hover:bg-[#0B473C] text-white text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
-            >
-              <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{signingIn ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ'}</span>
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              {themeToggleBtn}
+              <button
+                type="button"
+                disabled={signingIn}
+                onClick={handleGoogleSignIn}
+                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-lg bg-[#0F5C4E] hover:bg-[#0B473C] text-white text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+              >
+                <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{signingIn ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ'}</span>
+              </button>
+            </div>
           </div>
         </header>
 
@@ -1269,6 +1384,7 @@ export default function App() {
             </div>
           </section>
         </main>
+        {appFooter}
       </div>
     );
   }
@@ -1400,7 +1516,7 @@ export default function App() {
     { id: 'counter', label: 'นับเงิน', mobileLabel: 'นับเงิน', icon: Banknote },
     { id: 'summary', label: 'สรุปยอด', mobileLabel: 'สรุปยอด', icon: BarChart3 },
     { id: 'ledger', label: 'รายการทั้งหมด', mobileLabel: 'รายการ', icon: ReceiptText },
-    { id: 'committee', label: 'กรรมการ', mobileLabel: 'กรรมการ', icon: Users },
+    { id: 'committee', label: 'ตั้งค่าระบบ', mobileLabel: 'ตั้งค่า', icon: Settings },
   ];
 
   const myDisplayName =
@@ -1409,7 +1525,7 @@ export default function App() {
     activeSession?.stationLabel || currentMember?.stationLabel || STATION_PRESETS[0];
 
   return (
-    <div className="min-h-screen bg-[#F8F7F4] flex flex-col pb-20 md:pb-10">
+    <div className="min-h-screen bg-[#F8F7F4] flex flex-col pb-20 md:pb-10 print:min-h-0 print:bg-white print:pb-0">
       {/* Top Bar Contract: strictly 3 zones separated by gap-8 */}
       <header className="border-b border-[#E4DFD5] bg-white sticky top-0 z-30 no-print">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4 lg:gap-8">
@@ -1420,13 +1536,13 @@ export default function App() {
             className="inline-flex items-center gap-2.5 shrink-0 cursor-pointer"
           >
             {!emblemImgFailed && (
-              <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden shrink-0 inline-flex items-center justify-center bg-[#0F5C4E]">
+              <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden shrink-0 inline-flex items-center justify-center bg-[#0F5C4E] shadow-sm">
                 <img
                   src={EMBLEM_IMAGE}
                   alt="ตราสัญลักษณ์วัดประทุมวัน"
                   referrerPolicy="no-referrer"
                   onError={() => setEmblemImgFailed(true)}
-                  className="w-full h-full object-cover scale-[1.06]"
+                  className="w-full h-full object-cover scale-[1.09]"
                 />
               </span>
             )}
@@ -1463,20 +1579,23 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: Single primary action */}
-          <button
-            type="button"
-            onClick={() => signOut(auth)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E4DFD5] bg-white hover:bg-[#F1EFEA] text-xs font-medium text-[#1C1B18] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            ออกจากระบบ
-          </button>
+          {/* Zone 3: Theme toggle + Sign out */}
+          <div className="flex items-center gap-2 shrink-0">
+            {themeToggleBtn}
+            <button
+              type="button"
+              onClick={() => signOut(auth)}
+              className="inline-flex items-center gap-1.5 h-9 px-3 sm:px-3.5 rounded-lg border border-[#E4DFD5] bg-white hover:bg-[#F1EFEA] text-xs font-medium text-[#1C1B18] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5 shrink-0" />
+              <span>ออกจากระบบ</span>
+            </button>
+          </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-[1280px] w-full mx-auto px-5 sm:px-8 py-6 sm:py-8">
+      <main className="flex-1 max-w-[1280px] w-full mx-auto px-5 sm:px-8 py-6 sm:py-8 print:max-w-none print:px-0 print:py-0 print:m-0">
         {/* Contextual Workspace Header (shown on summary, ledger, and committee tabs) */}
         {activeTab !== 'entry' && (
           <div className="mb-6 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 no-print">
@@ -1491,6 +1610,25 @@ export default function App() {
             <p className="text-xs text-[#5C574E] whitespace-nowrap shrink-0">
               ผู้บันทึก: <span className="font-medium text-[#1C1B18]">{myDisplayName}</span> · ซิงค์สดแล้ว
             </p>
+          </div>
+        )}
+
+        {activeTab !== 'entry' && transactions.length >= txLimit && (
+          <div className="mb-5 rounded-lg border border-[#E6D4AC] bg-[#FBF5E8] px-4 py-3 text-xs sm:text-sm text-[#5C4410] flex flex-col sm:flex-row sm:items-center justify-between gap-2 no-print">
+            <span>
+              ขณะนี้ระบบดึงข้อมูลมาคำนวณครบเพดาน{' '}
+              <strong className="font-mono tabular-nums">{txLimit.toLocaleString('th-TH')}</strong>{' '}
+              รายการล่าสุดแล้ว หากงานมีรายการมากกว่านี้สามารถปรับเพิ่มได้สูงสุด 5,000 รายการ
+            </span>
+            {isAdmin && activeTab !== 'committee' && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('committee')}
+                className="text-xs font-semibold text-[#0F5C4E] hover:underline whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
+              >
+                ไปปรับที่ตั้งค่าระบบ
+              </button>
+            )}
           </div>
         )}
 
@@ -1548,6 +1686,8 @@ export default function App() {
             isPrimaryAdmin={isPrimaryAdmin}
             isCodeRecorder={isCodeRecorder}
             transactionCount={transactions.length}
+            txLimit={txLimit}
+            onChangeTxLimit={setTxLimit}
             onUpdateMyStation={handleUpdateMyStation}
             onUpdateMemberStatus={handleUpdateMemberStatus}
             onSetCoAdmin={handleSetCoAdmin}
@@ -1559,6 +1699,7 @@ export default function App() {
           />
         )}
       </main>
+      {appFooter}
 
       {/* Mobile bottom navigation bar (compact, <= 15% viewport height) */}
       <nav

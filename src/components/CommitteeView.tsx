@@ -42,6 +42,8 @@ interface CommitteeViewProps {
   isPrimaryAdmin: boolean;
   isCodeRecorder: boolean;
   transactionCount: number;
+  txLimit: number;
+  onChangeTxLimit: (nextLimit: number) => void;
   onUpdateMyStation: (displayName: string, stationLabel: string) => Promise<void>;
   onUpdateMemberStatus: (member: CommitteeMember, status: MemberStatus) => Promise<void>;
   onSetCoAdmin: (member: CommitteeMember, grant: boolean) => Promise<void>;
@@ -76,6 +78,8 @@ export function CommitteeView({
   isPrimaryAdmin,
   isCodeRecorder,
   transactionCount,
+  txLimit,
+  onChangeTxLimit,
   onUpdateMyStation,
   onUpdateMemberStatus,
   onSetCoAdmin,
@@ -233,7 +237,7 @@ export function CommitteeView({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="font-display text-2xl font-semibold text-[#1C1B18]">กรรมการและการตั้งค่า</h2>
+        <h2 className="font-display text-2xl font-semibold text-[#1C1B18]">ตั้งค่าระบบและกรรมการ</h2>
         <p className="text-sm text-[#5C574E] mt-1">
           กรรมการใช้งานได้รวม{' '}
           <span className="font-mono tabular-nums">{activeGoogleCount + activeCodeCount}</span> ท่าน
@@ -774,6 +778,26 @@ export function CommitteeView({
                 placeholder={formatBaht(300000)}
                 className="w-full h-10 px-3 rounded-lg border border-[#E4DFD5] bg-[#F8F7F4] font-mono tabular-nums text-sm text-[#1C1B18]"
               />
+            </div>
+
+            <div className="sm:col-span-2 lg:col-span-2">
+              <label htmlFor="tx-limit-select" className="block text-xs text-[#5C574E] mb-1">
+                จำนวนรายการสูงสุดที่ดึงมาคำนวณ (เฉพาะเครื่องนี้)
+              </label>
+              <select
+                id="tx-limit-select"
+                value={txLimit}
+                onChange={(e) => onChangeTxLimit(Number(e.target.value))}
+                className="w-full h-10 px-3 rounded-lg border border-[#E4DFD5] bg-[#F8F7F4] text-sm text-[#1C1B18]"
+              >
+                <option value={1000}>1,000 รายการล่าสุด (ประหยัดเน็ต/โควต้า)</option>
+                <option value={2000}>2,000 รายการล่าสุด (แนะนำสำหรับงานผ้าป่า)</option>
+                <option value={3000}>3,000 รายการล่าสุด (งานขนาดกลาง–ใหญ่)</option>
+                <option value={5000}>5,000 รายการล่าสุด (งานใหญ่พิเศษ)</option>
+              </select>
+              <p className="text-[11px] text-[#787266] mt-1">
+                ระบบคิดโควต้าตามจำนวนรายการที่มีจริงเท่านั้น ปัจจุบันดึงอยู่ {transactionCount.toLocaleString('th-TH')} รายการ (เปลี่ยนแล้วมีผลทันที)
+              </p>
             </div>
 
             <div className="sm:col-span-2 lg:col-span-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-[#F1EFEA]">

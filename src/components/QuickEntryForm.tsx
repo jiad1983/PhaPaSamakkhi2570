@@ -1,5 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Banknote, Calculator, Check, Lock, Smartphone, Unlock, X } from 'lucide-react';
+import {
+  Banknote,
+  Calculator,
+  Check,
+  Gift,
+  HeartHandshake,
+  Lock,
+  QrCode,
+  Smartphone,
+  Trees,
+  Unlock,
+  X,
+} from 'lucide-react';
 import {
   clampStr,
   EXPENSE_CATEGORIES,
@@ -9,12 +21,47 @@ import {
   QUICK_AMOUNTS,
   THAI_DENOMINATIONS,
   VALIDATION,
+  type IncomeCategory,
   type LedgerTransaction,
   type PaymentMethod,
   type TransactionCategory,
   type TransactionType,
 } from '../types/ledger';
 import { formatBaht } from '../lib/ledgerUtils';
+
+const INCOME_ICON_MAP: Record<IncomeCategory, { src: string; alt: string; scaleClass?: string }> = {
+  sai: {
+    src: '/src/assets/images/icon_phapa_sai_1798130804268.jpg',
+    alt: 'ไอคอนผ้าป่าสาย',
+  },
+  khru: {
+    src: '/src/assets/images/icon_phapa_khru_1798130802078.jpg',
+    alt: 'ไอคอนผ้าป่าครุ',
+  },
+  general: {
+    src: '/src/assets/images/icon_phapa_general_1798130805816.jpg',
+    alt: 'ไอคอนบริจาคทั่วไป',
+    scaleClass: 'scale-[1.08]',
+  },
+  online: {
+    src: '/src/assets/images/icon_phapa_online_1798130806239.jpg',
+    alt: 'ไอคอนผ้าป่าออนไลน์',
+  },
+};
+
+function IncomeFallbackIcon({ id, color }: { id: IncomeCategory; color: string }) {
+  const props = { className: 'w-5 h-5 shrink-0', style: { color }, 'aria-hidden': true as const };
+  switch (id) {
+    case 'sai':
+      return <Trees {...props} />;
+    case 'khru':
+      return <Gift {...props} />;
+    case 'general':
+      return <HeartHandshake {...props} />;
+    case 'online':
+      return <QrCode {...props} />;
+  }
+}
 
 export interface QuickEntryPayload {
   type: TransactionType;
@@ -61,6 +108,7 @@ export function QuickEntryForm({
   const [miniCounts, setMiniCounts] = useState<Record<string, string>>({});
   const [errorMsg, setErrorMsg] = useState('');
   const [lastSavedText, setLastSavedText] = useState('');
+  const [failedIcons, setFailedIcons] = useState<Partial<Record<IncomeCategory, boolean>>>({});
 
   const amountRef = useRef<HTMLInputElement>(null);
   const detailRef = useRef<HTMLInputElement>(null);
@@ -286,12 +334,16 @@ export function QuickEntryForm({
           <div className={`grid gap-2 ${txType === 'income' ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'}`}>
             {categories.map((cat) => {
               const isSelected = category === cat.id;
+              const incomeId = txType === 'income' ? (cat.id as IncomeCategory) : null;
+              const iconMeta = incomeId ? INCOME_ICON_MAP[incomeId] : null;
               return (
                 <button
                   key={cat.id}
                   type="button"
                   onClick={() => handleCategoryPick(cat.id)}
-                  className={`min-h-[46px] px-3 py-2.5 rounded-lg border text-left transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                  className={`${
+                    incomeId ? 'min-h-[52px] px-2 sm:px-2.5 py-2' : 'min-h-[46px] px-3 py-2.5'
+                  } rounded-lg border text-left transition-colors cursor-pointer flex items-center justify-between gap-1.5 sm:gap-2 ${
                     isSelected
                       ? txType === 'income'
                         ? 'bg-[#EBF4F1] border-[#0F5C4E] text-[#0F5C4E]'
@@ -299,11 +351,32 @@ export function QuickEntryForm({
                       : 'bg-[#F8F7F4] border-[#E4DFD5] text-[#1C1B18] hover:border-[#D1C9BA]'
                   }`}
                 >
-                  <span className="text-sm font-medium leading-tight truncate">
-                    {cat.shortLabel}
+                  <span className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                    {incomeId && iconMeta && (
+                      <span
+                        className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg overflow-hidden shrink-0 border flex items-center justify-center bg-[#F4F1EB] ${
+                          isSelected ? 'border-[#0F5C4E]/35' : 'border-[#E4DFD5]'
+                        }`}
+                      >
+                        {!failedIcons[incomeId] ? (
+                          <img
+                            src={iconMeta.src}
+                            alt={iconMeta.alt}
+                            referrerPolicy="no-referrer"
+                            onError={() => setFailedIcons((prev) => ({ ...prev, [incomeId]: true }))}
+                            className={`w-full h-full object-cover ${iconMeta.scaleClass ?? ''}`}
+                          />
+                        ) : (
+                          <IncomeFallbackIcon id={incomeId} color={cat.barColor} />
+                        )}
+                      </span>
+                    )}
+                    <span className="text-[13px] sm:text-sm font-medium leading-normal py-0.5 whitespace-nowrap">
+                      {cat.shortLabel}
+                    </span>
                   </span>
                   <span
-                    className={`font-mono text-xs tabular-nums shrink-0 ${
+                    className={`hidden sm:inline font-mono text-xs tabular-nums shrink-0 ${
                       isSelected ? 'opacity-80' : 'text-[#787266]'
                     }`}
                   >
@@ -486,7 +559,7 @@ export function QuickEntryForm({
                   key={d}
                   type="button"
                   onClick={() => setCombinedDetail(d)}
-                  className="text-[#0F5C4E] hover:underline cursor-pointer truncate max-w-[220px]"
+                  className="text-[#0F5C4E] hover:underline cursor-pointer leading-normal py-0.5 truncate max-w-[220px]"
                 >
                   {d}
                 </button>

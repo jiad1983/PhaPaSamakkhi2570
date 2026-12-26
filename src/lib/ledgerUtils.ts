@@ -309,3 +309,50 @@ export async function hashCommitteeCode(eventId: string, rawCode: string): Promi
     .join('');
 }
 
+const THAI_DIGITS = ['', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'];
+const THAI_POSITIONS = ['', 'สิบ', 'ร้อย', 'พัน', 'หมื่น', 'แสน'];
+
+function readThaiUnderMillion(num: number, forceEtForOne: boolean): string {
+  const s = String(num);
+  const len = s.length;
+  let out = '';
+  for (let i = 0; i < len; i++) {
+    const d = Number(s[i]);
+    if (d === 0) continue;
+    const pos = len - i - 1;
+    if (pos === 1 && d === 1) {
+      out += 'สิบ';
+    } else if (pos === 1 && d === 2) {
+      out += 'ยี่สิบ';
+    } else if (pos === 0 && d === 1 && (len > 1 || forceEtForOne)) {
+      out += 'เอ็ด';
+    } else {
+      out += THAI_DIGITS[d] + THAI_POSITIONS[pos];
+    }
+  }
+  return out;
+}
+
+function readThaiInt(num: number): string {
+  if (num === 0) return 'ศูนย์';
+  if (num >= 1_000_000) {
+    const millions = Math.floor(num / 1_000_000);
+    const rest = num % 1_000_000;
+    return readThaiInt(millions) + 'ล้าน' + (rest > 0 ? readThaiUnderMillion(rest, true) : '');
+  }
+  return readThaiUnderMillion(num, false);
+}
+
+export function toThaiBahtText(amount: number): string {
+  if (!Number.isFinite(amount)) return '';
+  const sign = amount < 0 ? 'ลบ' : '';
+  const totalSatang = Math.round(Math.abs(amount) * 100);
+  const baht = Math.floor(totalSatang / 100);
+  const satang = totalSatang % 100;
+  if (baht === 0 && satang === 0) return 'ศูนย์บาทถ้วน';
+  if (baht === 0) return `${sign}${readThaiInt(satang)}สตางค์`;
+  if (satang === 0) return `${sign}${readThaiInt(baht)}บาทถ้วน`;
+  return `${sign}${readThaiInt(baht)}บาท${readThaiInt(satang)}สตางค์`;
+}
+
+
