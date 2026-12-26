@@ -86,7 +86,7 @@ import { DeleteConfirmModal, EditTransactionModal } from './components/Transacti
 
 type TabId = 'entry' | 'counter' | 'summary' | 'ledger' | 'committee';
 
-const HERO_IMAGE = '/src/assets/images/hero_ubosot_bright_1798134527896.jpg';
+const HERO_IMAGE = '/src/assets/images/hero_ubosot_modern_3d_1798290720299.jpg';
 const EMBLEM_IMAGE = '/src/assets/images/logo_wat_3d_1798201529248.jpg';
 const TX_LIMIT_STORAGE_KEY = 'wat-prathumwan-tx-limit';
 const DEFAULT_TX_LIMIT = 2000;
@@ -1265,12 +1265,12 @@ export default function App() {
                   <>
                     <img
                       src={HERO_IMAGE}
-                      alt="พระอุโบสถวัดประทุมวัน (บ้านตะกุย) ตำบลตรมไพร อำเภอศีขรภูมิ จังหวัดสุรินทร์"
+                      alt="พระอุโบสถวัดประทุมวัน (บ้านตะกุย) แบบ 3 มิติ ตำบลตรมไพร อำเภอศีขรภูมิ จังหวัดสุรินทร์"
                       referrerPolicy="no-referrer"
                       onError={() => setHeroImgFailed(true)}
-                      className="absolute inset-0 w-full h-full object-cover"
+                      className="absolute inset-0 w-full h-full object-cover object-center"
                     />
-                    <div className="relative z-10 w-full bg-gradient-to-t from-black/85 via-black/40 to-transparent pt-16 sm:pt-20 pb-4 sm:pb-6 px-4 sm:px-7">
+                    <div className="relative z-10 w-full bg-gradient-to-t from-black/80 via-black/32 to-transparent pt-14 sm:pt-16 pb-4 sm:pb-5 px-4 sm:px-6">
                       <p className="text-xs sm:text-sm text-white/90 tracking-[0.01em] mb-1">
                         บัญชีรายรับ-รายจ่าย งานผ้าป่าสามัคคี
                       </p>
