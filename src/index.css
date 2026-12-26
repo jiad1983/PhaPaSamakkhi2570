@@ -209,9 +209,16 @@
     border-color: #4CC5AC;
   }
 
-  html.dark .divide-\[\#F1EFEA\] > :not(:first-child),
-  html.dark .divide-\[\#E4DFD5\] > :not(:first-child),
-  html.dark .divide-\[\#EAE6DC\] > :not(:first-child) {
+  html.dark .border-\[\#F1EFEA\],
+  html.dark .border-\[\#EAE6DC\] {
+    border-color: #26312F;
+  }
+
+  /* Match all direct children so Tailwind v4 divide-y (:not(:last-child)) also applies on row 1 */
+  html.dark .divide-\[\#F1EFEA\] > *,
+  html.dark .divide-\[\#E4DFD5\] > *,
+  html.dark .divide-\[\#EAE6DC\] > *,
+  html.dark .divide-\[\#D8D3C8\] > * {
     border-color: #26312F;
   }
 
