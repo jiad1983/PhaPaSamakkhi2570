@@ -21,22 +21,23 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import {
-  ArrowRight,
   Banknote,
   BarChart3,
-  ClipboardCheck,
   Clock,
+  Gift,
+  HeartHandshake,
   KeyRound,
-  Layers,
   LogIn,
   LogOut,
   Moon,
+  QrCode,
   ReceiptText,
   Settings,
   ShieldAlert,
   SquarePen,
   Sun,
   SunMoon,
+  Trees,
   type LucideIcon,
 } from 'lucide-react';
 import {
@@ -61,6 +62,7 @@ import {
   type AccessCodeStatus,
   type AdminCodeRecord,
   type CommitteeMember,
+  type IncomeCategory,
   type LedgerTransaction,
   type MemberStatus,
   type PaymentMethod,
@@ -89,6 +91,37 @@ const EMBLEM_IMAGE = '/src/assets/images/logo_wat_3d_1798201529248.jpg';
 const TX_LIMIT_STORAGE_KEY = 'wat-prathumwan-tx-limit';
 const DEFAULT_TX_LIMIT = 2000;
 const ALLOWED_TX_LIMITS = [1000, 2000, 3000, 5000];
+
+const LANDING_CATEGORY_ICONS: Record<
+  IncomeCategory,
+  { src: string; alt: string; shortNote: string; scaleClass?: string; Fallback: LucideIcon }
+> = {
+  sai: {
+    src: '/src/assets/images/icon_phapa_sai_1798130804268.jpg',
+    alt: 'ไอคอนผ้าป่าสาย',
+    shortNote: 'ซองรายสาย / หมู่บ้าน',
+    Fallback: Trees,
+  },
+  khru: {
+    src: '/src/assets/images/icon_phapa_khru_1798130802078.jpg',
+    alt: 'ไอคอนผ้าป่าครุ',
+    shortNote: 'รวมยอดประจำคุ้ม',
+    Fallback: Gift,
+  },
+  general: {
+    src: '/src/assets/images/icon_phapa_general_1798130805816.jpg',
+    alt: 'ไอคอนบริจาคทั่วไป',
+    shortNote: 'ตู้และโต๊ะหน้างาน',
+    scaleClass: 'scale-[1.08]',
+    Fallback: HeartHandshake,
+  },
+  online: {
+    src: '/src/assets/images/icon_phapa_online_1798130806239.jpg',
+    alt: 'ไอคอนผ้าป่าออนไลน์',
+    shortNote: 'โอนพร้อมเพย์ / บัญชีวัด',
+    Fallback: QrCode,
+  },
+};
 
 export default function App() {
   const [authReady, setAuthReady] = useState(false);
@@ -231,6 +264,7 @@ export default function App() {
 
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [emblemImgFailed, setEmblemImgFailed] = useState(false);
+  const [landingIconFailed, setLandingIconFailed] = useState<Partial<Record<IncomeCategory, boolean>>>({});
 
   const isCodeRecorder = Boolean(user?.isAnonymous);
   const isPrimaryAdmin = Boolean(
@@ -1179,15 +1213,15 @@ export default function App() {
     );
   }
 
-  // Signed-out landing view
+  // Signed-out landing view (compact single-screen layout)
   if (!user) {
     return (
       <div className="min-h-screen bg-[#F8F7F4] flex flex-col">
         <header className="border-b border-[#E4DFD5] bg-white">
-          <div className="max-w-[1280px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4 lg:gap-8">
+          <div className="max-w-[1120px] mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4">
             <span className="inline-flex items-center gap-2.5 shrink-0">
               {!emblemImgFailed && (
-                <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden shrink-0 inline-flex items-center justify-center bg-[#0F5C4E] shadow-sm">
+                <span className="w-9 h-9 rounded-full overflow-hidden shrink-0 inline-flex items-center justify-center bg-[#0F5C4E] shadow-sm">
                   <img
                     src={EMBLEM_IMAGE}
                     alt="ตราสัญลักษณ์วัดประทุมวัน"
@@ -1206,54 +1240,81 @@ export default function App() {
                 </span>
               </span>
             </span>
-            <nav className="hidden md:flex items-center gap-6 text-sm text-[#5C574E]">
-              <a
-                href="#categories"
-                className="inline-flex items-center gap-1.5 hover:text-[#1C1B18] transition-colors whitespace-nowrap shrink-0"
-              >
-                <Layers className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>ประเภทรายรับ</span>
-              </a>
-              <a
-                href="#workflow"
-                className="inline-flex items-center gap-1.5 hover:text-[#1C1B18] transition-colors whitespace-nowrap shrink-0"
-              >
-                <ClipboardCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>จุดเด่นระบบ</span>
-              </a>
-            </nav>
+
             <div className="flex items-center gap-2 shrink-0">
               {themeToggleBtn}
               <button
                 type="button"
                 disabled={signingIn}
                 onClick={handleGoogleSignIn}
-                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-lg bg-[#0F5C4E] hover:bg-[#0B473C] text-white text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#0F5C4E] hover:bg-[#0B473C] text-white text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
               >
                 <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{signingIn ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ'}</span>
+                <span>{signingIn ? 'กำลังเข้า...' : 'เข้าสู่ระบบ'}</span>
               </button>
             </div>
           </div>
         </header>
 
-        <main className="flex-1 max-w-[1280px] w-full mx-auto px-5 sm:px-8 py-6 sm:py-10">
-          <div className="grid lg:grid-cols-12 gap-6 lg:gap-10 items-stretch">
-            <div className="lg:col-span-6 flex flex-col justify-center">
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-semibold text-[#1C1B18] leading-[1.22] [text-wrap:balance]">
-                ระบบบัญชีรายรับ-รายจ่าย งานผ้าป่าสามัคคี วัดประทุมวัน (บ้านตะกุย)
-              </h1>
-              <p className="text-base text-[#5C574E] leading-relaxed mt-4 max-w-xl">
-                ออกแบบเพื่อคณะกรรมการหลายคนช่วยกันบันทึกพร้อมกันแบบเรียลไทม์ผ่านมือถือ แท็บเล็ต หรือคอมพิวเตอร์
-                บันทึกได้รวดเร็ว แยกหมวดรายรับ-รายจ่ายชัดเจน พร้อมสรุปยอดและส่งออกรายงาน A4 หรือ Excel ได้ทันที
-              </p>
+        <main className="flex-1 max-w-[1120px] w-full mx-auto px-4 sm:px-6 py-4 sm:py-6 flex flex-col justify-center">
+          <div className="grid lg:grid-cols-12 gap-4 lg:gap-6 items-stretch">
+            {/* Temple visual showcase */}
+            <div className="lg:col-span-7">
+              <div className="h-full min-h-[188px] sm:min-h-[250px] lg:min-h-[410px] rounded-2xl overflow-hidden border border-[#E4DFD5] bg-[#E4DFD5] relative flex flex-col justify-end">
+                {!heroImgFailed ? (
+                  <>
+                    <img
+                      src={HERO_IMAGE}
+                      alt="พระอุโบสถวัดประทุมวัน (บ้านตะกุย) ตำบลตรมไพร อำเภอศีขรภูมิ จังหวัดสุรินทร์"
+                      referrerPolicy="no-referrer"
+                      onError={() => setHeroImgFailed(true)}
+                      className="absolute inset-0 w-full h-full object-cover"
+                    />
+                    <div className="relative z-10 w-full bg-gradient-to-t from-black/85 via-black/40 to-transparent pt-16 sm:pt-20 pb-4 sm:pb-6 px-4 sm:px-7">
+                      <p className="text-xs sm:text-sm text-white/90 tracking-[0.01em] mb-1">
+                        บัญชีรายรับ-รายจ่าย งานผ้าป่าสามัคคี
+                      </p>
+                      <h1 className="font-display text-2xl sm:text-3xl lg:text-[2.15rem] font-semibold text-white tracking-[0.01em] leading-snug [text-wrap:balance]">
+                        วัดประทุมวัน (บ้านตะกุย)
+                      </h1>
+                      <p className="text-xs sm:text-sm text-white/90 tracking-[0.01em] mt-1">
+                        ตำบลตรมไพร · อำเภอศีขรภูมิ · จังหวัดสุรินทร์
+                      </p>
+                    </div>
+                  </>
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-[#0F5C4E]/15 via-[#F8F7F4] to-[#A87A24]/15 flex flex-col items-center justify-center p-6 text-center">
+                    <p className="text-xs sm:text-sm text-[#5C574E] mb-1">
+                      บัญชีรายรับ-รายจ่าย งานผ้าป่าสามัคคี
+                    </p>
+                    <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#0F5C4E] [text-wrap:balance]">
+                      วัดประทุมวัน (บ้านตะกุย)
+                    </h1>
+                    <p className="text-xs sm:text-sm text-[#5C574E] mt-1.5">
+                      ตำบลตรมไพร · อำเภอศีขรภูมิ · จังหวัดสุรินทร์
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
 
-              <div className="mt-7 bg-white border border-[#E4DFD5] rounded-xl p-5 max-w-md">
-                <form onSubmit={handleCodeSignIn} className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <KeyRound className="w-4 h-4 text-[#0F5C4E]" />
+            {/* Compact sign-in panel */}
+            <div className="lg:col-span-5 flex flex-col">
+              <div className="flex-1 bg-white border border-[#E4DFD5] rounded-2xl p-5 sm:p-6 flex flex-col justify-center">
+                <div>
+                  <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#1C1B18] leading-snug">
+                    เข้าสู่ระบบบันทึกบัญชี
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#5C574E] leading-relaxed mt-1">
+                    ซิงค์สดหลายเครื่อง · แยกเงินสด/โอน · พิมพ์รายงาน A4 และ Excel
+                  </p>
+                </div>
+
+                <form onSubmit={handleCodeSignIn} className="mt-5 space-y-2.5">
+                  <div className="flex items-center gap-1.5">
+                    <KeyRound className="w-4 h-4 text-[#0F5C4E] shrink-0" aria-hidden="true" />
                     <label htmlFor="committee-code-input" className="text-sm font-medium text-[#1C1B18]">
-                      กรรมการเข้าบันทึกด้วยรหัส (ไม่ต้องใช้ Google)
+                      กรรมการเข้าด้วยรหัส 6 หลัก
                     </label>
                   </div>
                   <div className="flex gap-2">
@@ -1263,36 +1324,39 @@ export default function App() {
                       autoComplete="one-time-code"
                       inputMode="text"
                       maxLength={VALIDATION.plainCodeMaxLength}
-                      placeholder="กรอกรหัส 6 หลัก เช่น 482915"
+                      placeholder="เช่น 482915"
                       value={codeInput}
                       onChange={(e) => {
                         setCodeInput(e.target.value);
                         if (authError) setAuthError('');
                       }}
-                      className="flex-1 min-w-0 h-12 px-3.5 rounded-lg border border-[#D1C9BA] bg-[#F8F7F4] focus:bg-white focus:border-[#0F5C4E] font-mono text-base tracking-widest tabular-nums text-[#1C1B18] placeholder:font-sans placeholder:tracking-normal placeholder:text-sm"
+                      className="flex-1 min-w-0 h-11 px-3.5 rounded-lg border border-[#D1C9BA] bg-[#F8F7F4] focus:bg-white focus:border-[#0F5C4E] font-mono text-base tracking-widest tabular-nums text-[#1C1B18] placeholder:font-sans placeholder:tracking-normal placeholder:text-sm transition-colors"
                     />
                     <button
                       type="submit"
                       disabled={signingInWithCode}
-                      className="h-12 px-4 rounded-lg bg-[#0F5C4E] hover:bg-[#0B473C] text-white text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+                      className="h-11 px-4 rounded-lg bg-[#0F5C4E] hover:bg-[#0B473C] text-white text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
                     >
                       {signingInWithCode ? 'กำลังเข้า...' : 'เข้าใช้งาน'}
                     </button>
                   </div>
                 </form>
 
-                <div className="mt-4 pt-4 border-t border-[#F1EFEA] flex items-center justify-between gap-3">
-                  <span className="text-xs text-[#787266]">ผู้ดูแลระบบ / เจ้าภาพ</span>
-                  <button
-                    type="button"
-                    disabled={signingIn}
-                    onClick={handleGoogleSignIn}
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0F5C4E] hover:underline whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
-                  >
-                    {signingIn ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบด้วย Google'}
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                <div className="my-4 flex items-center gap-3">
+                  <span className="h-px flex-1 bg-[#E4DFD5]" aria-hidden="true" />
+                  <span className="text-xs text-[#787266] whitespace-nowrap">หรือสำหรับผู้ดูแล / เจ้าภาพ</span>
+                  <span className="h-px flex-1 bg-[#E4DFD5]" aria-hidden="true" />
                 </div>
+
+                <button
+                  type="button"
+                  disabled={signingIn}
+                  onClick={handleGoogleSignIn}
+                  className="w-full h-11 px-4 rounded-lg border border-[#D1C9BA] bg-white hover:bg-[#F1EFEA] text-[#1C1B18] text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60"
+                >
+                  <LogIn className="w-4 h-4 text-[#0F5C4E] shrink-0" aria-hidden="true" />
+                  <span>{signingIn ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบด้วย Google'}</span>
+                </button>
 
                 {authError && (
                   <p role="alert" className="mt-3 text-xs text-[#B42318] bg-[#FDF0EF] border border-[#F5C6C2] rounded-lg px-3 py-2">
@@ -1310,77 +1374,53 @@ export default function App() {
                     </ol>
                   </div>
                 )}
-              </div>
-            </div>
 
-            <div className="lg:col-span-6">
-              <div className="h-full min-h-[280px] lg:min-h-[420px] rounded-xl overflow-hidden border border-[#E4DFD5] bg-[#EAE6DC] relative flex flex-col justify-end">
-                {!heroImgFailed ? (
-                  <>
-                    <img
-                      src={HERO_IMAGE}
-                      alt="พระอุโบสถวัดประทุมวัน (บ้านตะกุย) ตำบลตรมไพร อำเภอศีขรภูมิ จังหวัดสุรินทร์"
-                      referrerPolicy="no-referrer"
-                      onError={() => setHeroImgFailed(true)}
-                      className="absolute inset-0 w-full h-full object-cover"
-                    />
-                    <div className="relative z-10 w-full bg-gradient-to-t from-black/80 via-black/45 to-transparent pt-14 pb-5 px-5 sm:px-7">
-                      <p className="font-display text-xl sm:text-2xl font-semibold text-white tracking-[0.01em] leading-snug">
-                        วัดประทุมวัน (บ้านตะกุย)
-                      </p>
-                      <p className="text-sm text-white/95 tracking-[0.01em] mt-1">
-                        ตำบลตรมไพร · อำเภอศีขรภูมิ · จังหวัดสุรินทร์
-                      </p>
-                    </div>
-                  </>
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-[#0F5C4E]/15 via-[#F8F7F4] to-[#A87A24]/15 flex flex-col items-center justify-center p-8 text-center">
-                    <p className="font-display text-2xl font-semibold text-[#0F5C4E]">
-                      วัดประทุมวัน (บ้านตะกุย)
-                    </p>
-                    <p className="text-sm text-[#5C574E] mt-1.5">
-                      ตำบลตรมไพร · อำเภอศีขรภูมิ · จังหวัดสุรินทร์
-                    </p>
-                  </div>
-                )}
+                <p className="mt-4 pt-3.5 border-t border-[#E4DFD5] text-xs text-[#787266] leading-relaxed text-center">
+                  บันทึกด่วน · นับเงินสด · สรุปยอดสด · ตรวจสอบย้อนหลังได้ทุกรายการ
+                </p>
               </div>
             </div>
           </div>
 
-          {/* 4-column category overview strip below hero */}
-          <section id="categories" className="mt-12 pt-10 border-t border-[#E4DFD5]">
-            <h2 className="font-display text-xl font-semibold text-[#1C1B18] mb-5">
-              หมวดรายรับผ้าป่าสามัคคี 4 ประเภท พร้อมบันทึกรายจ่าย
-            </h2>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {INCOME_CATEGORIES.map((cat, idx) => (
-                <div key={cat.id} className="bg-white border border-[#E4DFD5] rounded-xl p-5">
-                  <p className="font-mono text-xs text-[#787266] mb-2">0{idx + 1}</p>
-                  <h3 className="font-medium text-base text-[#1C1B18]">{cat.label}</h3>
-                  <p className="text-sm text-[#5C574E] leading-relaxed mt-1.5">{cat.description}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section id="workflow" className="mt-10 pt-8 border-t border-[#E4DFD5] grid md:grid-cols-3 gap-6 text-sm">
-            <div>
-              <h3 className="font-medium text-[#1C1B18] mb-1">บันทึกด่วนในไม่กี่วินาที</h3>
-              <p className="text-[#5C574E] leading-relaxed">
-                มีปุ่มกดบวกจำนวนเงินอัตโนมัติ (+20 ถึง +5,000) คงชื่อสายผ้าป่าไว้เพื่อคีย์ซองต่อเนื่อง และใช้ปุ่มลัดคีย์บอร์ด 1–4 ได้ทันที
-              </p>
-            </div>
-            <div>
-              <h3 className="font-medium text-[#1C1B18] mb-1">หลายโต๊ะช่วยกันบันทึกพร้อมกัน</h3>
-              <p className="text-[#5C574E] leading-relaxed">
-                ซิงค์ข้อมูลสดระหว่างกรรมการทุกเครื่อง พร้อมระบุจุดบันทึกและชื่อผู้คีย์ในทุกรายการเพื่อตรวจสอบความโปร่งใส
-              </p>
-            </div>
-            <div>
-              <h3 className="font-medium text-[#1C1B18] mb-1">ปิดยอดไว กระทบยอดง่าย</h3>
-              <p className="text-[#5C574E] leading-relaxed">
-                แยกยอดเงินสดและเงินโอนอัตโนมัติ ส่งออกเป็นไฟล์ Excel (CSV รองรับภาษาไทย) หรือพิมพ์รายงานสรุปขนาด A4 ได้ทันที
-              </p>
+          {/* Slim 4-category income strip */}
+          <section aria-label="หมวดรายรับผ้าป่าสามัคคี" className="mt-4 sm:mt-5">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+              {INCOME_CATEGORIES.map((cat) => {
+                const incomeId = cat.id as IncomeCategory;
+                const iconMeta = LANDING_CATEGORY_ICONS[incomeId];
+                const FallbackIcon = iconMeta.Fallback;
+                const imgFailed = Boolean(landingIconFailed[incomeId]);
+                return (
+                  <div
+                    key={cat.id}
+                    className="bg-white border border-[#E4DFD5] rounded-xl px-3 py-2.5 sm:px-3.5 sm:py-3 flex items-center gap-2.5 sm:gap-3 min-w-0"
+                  >
+                    <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg overflow-hidden shrink-0 inline-flex items-center justify-center bg-[#F1EFEA]">
+                      {!imgFailed ? (
+                        <img
+                          src={iconMeta.src}
+                          alt={iconMeta.alt}
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setLandingIconFailed((prev) => ({ ...prev, [incomeId]: true }))
+                          }
+                          className={`w-full h-full object-cover ${iconMeta.scaleClass || ''}`}
+                        />
+                      ) : (
+                        <FallbackIcon className="w-5 h-5" style={{ color: cat.barColor }} aria-hidden="true" />
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[13px] sm:text-sm font-medium text-[#1C1B18] leading-normal py-0.5 whitespace-nowrap">
+                        {cat.shortLabel}
+                      </p>
+                      <p className="text-[11px] sm:text-xs text-[#787266] leading-snug truncate">
+                        {iconMeta.shortNote}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </section>
         </main>
