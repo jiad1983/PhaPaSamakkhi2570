@@ -6,6 +6,8 @@ import {
   Gift,
   HeartHandshake,
   Lock,
+  Minus,
+  Plus,
   QrCode,
   Smartphone,
   Trees,
@@ -207,6 +209,14 @@ export function QuickEntryForm({
     const next = Math.min(base + delta, VALIDATION.maxAmount);
     setAmountInput(String(next));
     setErrorMsg('');
+  }
+
+  function adjustMiniQty(key: string, delta: number) {
+    setMiniCounts((prev) => {
+      const current = Math.max(0, Math.floor(Number(prev[key] || 0) || 0));
+      const next = Math.max(0, current + delta);
+      return { ...prev, [key]: next === 0 ? '' : String(next) };
+    });
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -447,28 +457,52 @@ export function QuickEntryForm({
             </span>
           </div>
 
-          {/* Collapsible inline denomination counter */}
+          {/* Collapsible inline denomination counter (original compact grid with -/+ steppers) */}
           {showMiniCounter && (
-            <div className="mt-3 p-4 rounded-lg bg-[#F8F7F4] border border-[#E4DFD5] space-y-3">
-              <div className="grid grid-cols-3 gap-2">
-                {INLINE_DENOMS.map((d) => (
-                  <div key={d.key} className="space-y-1">
-                    <label className="block font-mono text-xs text-[#5C574E] tabular-nums">
-                      {d.label}
-                    </label>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      placeholder="0"
-                      value={miniCounts[d.key] || ''}
-                      onChange={(e) => {
-                        const cleaned = e.target.value.replace(/[^0-9]/g, '');
-                        setMiniCounts((prev) => ({ ...prev, [d.key]: cleaned }));
-                      }}
-                      className="w-full h-9 px-2.5 rounded-md border border-[#D1C9BA] bg-white font-mono text-sm tabular-nums text-[#1C1B18]"
-                    />
-                  </div>
-                ))}
+            <div className="mt-3 p-3.5 sm:p-4 rounded-lg bg-[#F8F7F4] border border-[#E4DFD5] space-y-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {INLINE_DENOMS.map((d) => {
+                  const raw = miniCounts[d.key] || '';
+                  const qty = Math.max(0, Math.floor(Number(raw || 0) || 0));
+                  return (
+                    <div key={d.key} className="space-y-1">
+                      <label className="block font-mono text-xs text-[#5C574E] tabular-nums">
+                        {d.label}
+                      </label>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          aria-label={`ลดจำนวน ${d.label}`}
+                          onClick={() => adjustMiniQty(d.key, -1)}
+                          disabled={qty === 0}
+                          className="w-8 h-9 rounded-md border border-[#E4DFD5] bg-white hover:bg-[#F1EFEA] flex items-center justify-center text-[#1C1B18] shrink-0 disabled:opacity-40 cursor-pointer transition-colors"
+                        >
+                          <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          aria-label={`จำนวน${d.unit} ${d.label}`}
+                          placeholder="0"
+                          value={raw}
+                          onChange={(e) => {
+                            const cleaned = e.target.value.replace(/[^0-9]/g, '');
+                            setMiniCounts((prev) => ({ ...prev, [d.key]: cleaned }));
+                          }}
+                          className="flex-1 min-w-0 h-9 px-1.5 text-center rounded-md border border-[#D1C9BA] bg-white font-mono text-sm tabular-nums text-[#1C1B18]"
+                        />
+                        <button
+                          type="button"
+                          aria-label={`เพิ่มจำนวน ${d.label}`}
+                          onClick={() => adjustMiniQty(d.key, 1)}
+                          className="w-8 h-9 rounded-md border border-[#E4DFD5] bg-white hover:bg-[#F1EFEA] flex items-center justify-center text-[#1C1B18] shrink-0 cursor-pointer transition-colors"
+                        >
+                          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
               <div className="pt-2.5 border-t border-[#E4DFD5] flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs text-[#5C574E]">
@@ -495,7 +529,7 @@ export function QuickEntryForm({
                       setShowMiniCounter(false);
                       amountRef.current?.focus();
                     }}
-                    className="px-3 py-1.5 rounded-md bg-[#0F5C4E] text-white text-xs font-medium cursor-pointer disabled:opacity-45"
+                    className="px-3 py-1.5 rounded-md bg-[#0F5C4E] hover:bg-[#0B473C] text-white text-xs font-medium cursor-pointer disabled:opacity-45 transition-colors"
                   >
                     ใช้ยอดนี้
                   </button>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Download, MonitorSmartphone, WifiOff, X } from 'lucide-react';
 import { useOnlineStatus, usePWAInstall } from '../hooks/usePWAInstall';
 
-export function PWAInstallButton() {
+export function PWAInstallButton({ compactAtLg = true }: { compactAtLg?: boolean } = {}) {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
 
@@ -10,16 +10,20 @@ export function PWAInstallButton() {
     return null;
   }
 
+  const labelVisibilityClass = compactAtLg ? 'hidden sm:inline lg:hidden xl:inline' : 'hidden sm:inline';
+  const paddingClass = compactAtLg ? 'px-2.5 sm:px-3 lg:px-2.5 xl:px-3' : 'px-2.5 sm:px-3';
+
   if (isInstallable) {
     return (
       <button
         type="button"
         onClick={install}
+        aria-label="ติดตั้งแอป"
         title="ติดตั้งเป็นโปรแกรมบนคอมพิวเตอร์หรือมือถือ"
-        className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border border-[#E4DFD5] bg-white hover:bg-[#F1EFEA] text-xs font-medium text-[#1C1B18] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+        className={`inline-flex items-center justify-center gap-1.5 h-9 ${paddingClass} rounded-lg border border-[#E4DFD5] bg-white hover:bg-[#F1EFEA] text-xs font-medium text-[#1C1B18] whitespace-nowrap shrink-0 transition-colors cursor-pointer`}
       >
         <Download className="w-4 h-4 text-[#0F5C4E] shrink-0" aria-hidden="true" />
-        <span className="hidden sm:inline">ติดตั้งแอป</span>
+        <span className={labelVisibilityClass}>ติดตั้งแอป</span>
       </button>
     );
   }
@@ -30,11 +34,12 @@ export function PWAInstallButton() {
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
+          aria-label="ติดตั้งแอป"
           title="ติดตั้งเป็นแอปบนหน้าจอโฮม iPhone / iPad"
-          className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border border-[#E4DFD5] bg-white hover:bg-[#F1EFEA] text-xs font-medium text-[#1C1B18] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+          className={`inline-flex items-center justify-center gap-1.5 h-9 ${paddingClass} rounded-lg border border-[#E4DFD5] bg-white hover:bg-[#F1EFEA] text-xs font-medium text-[#1C1B18] whitespace-nowrap shrink-0 transition-colors cursor-pointer`}
         >
           <MonitorSmartphone className="w-4 h-4 text-[#0F5C4E] shrink-0" aria-hidden="true" />
-          <span className="hidden sm:inline">ติดตั้งแอป</span>
+          <span className={labelVisibilityClass}>ติดตั้งแอป</span>
         </button>
 
         {showIOSGuide && (
@@ -94,7 +99,7 @@ export function OfflineIndicator() {
   return (
     <div
       role="status"
-      className="fixed bottom-16 md:bottom-4 left-4 z-40 inline-flex items-center gap-2 rounded-lg border border-[#E6D4AC] bg-[#FBF5E8] px-3 py-2 text-xs font-medium text-[#5C4410] no-print"
+      className="fixed bottom-16 lg:bottom-4 left-4 z-40 inline-flex items-center gap-2 rounded-lg border border-[#E6D4AC] bg-[#FBF5E8] px-3 py-2 text-xs font-medium text-[#5C4410] no-print"
     >
       <WifiOff className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
       <span>ออฟไลน์ — แสดงข้อมูลล่าสุดที่บันทึกไว้ชั่วคราว</span>

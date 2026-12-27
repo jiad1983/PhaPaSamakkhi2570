@@ -218,7 +218,7 @@ export default function App() {
       onClick={cycleThemeMode}
       aria-label={themeToggleMeta.aria}
       title={themeToggleMeta.title}
-      className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border border-[#E4DFD5] bg-white hover:bg-[#F1EFEA] text-xs font-medium text-[#1C1B18] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+      className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3 lg:px-2.5 xl:px-3 rounded-lg border border-[#E4DFD5] bg-white hover:bg-[#F1EFEA] text-xs font-medium text-[#1C1B18] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
     >
       {themeMode === 'auto' ? (
         <SunMoon className="w-4 h-4 text-[#0F5C4E] shrink-0" aria-hidden="true" />
@@ -227,7 +227,7 @@ export default function App() {
       ) : (
         <Moon className="w-4 h-4 text-[#E5B75C] shrink-0" aria-hidden="true" />
       )}
-      <span className="hidden sm:inline">{themeToggleMeta.label}</span>
+      <span className="hidden sm:inline lg:hidden xl:inline">{themeToggleMeta.label}</span>
     </button>
   );
 
@@ -1242,14 +1242,14 @@ export default function App() {
               </span>
             </span>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <PWAInstallButton />
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <PWAInstallButton compactAtLg={false} />
               {themeToggleBtn}
               <button
                 type="button"
                 disabled={signingIn}
                 onClick={handleGoogleSignIn}
-                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#0F5C4E] hover:bg-[#0B473C] text-white text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 h-9 px-3 sm:px-3.5 rounded-lg bg-[#0F5C4E] hover:bg-[#0B473C] text-white text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
               >
                 <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{signingIn ? 'กำลังเข้า...' : 'เข้าสู่ระบบ'}</span>
@@ -1568,10 +1568,10 @@ export default function App() {
     activeSession?.stationLabel || currentMember?.stationLabel || STATION_PRESETS[0];
 
   return (
-    <div className="min-h-screen bg-[#F8F7F4] flex flex-col pb-20 md:pb-10 print:min-h-0 print:bg-white print:pb-0">
-      {/* Top Bar Contract: strictly 3 zones separated by gap-8 */}
+    <div className="min-h-screen bg-[#F8F7F4] flex flex-col pb-20 lg:pb-10 print:min-h-0 print:bg-white print:pb-0">
+      {/* Top Bar Contract: strictly 3 zones; bottom bar used below lg (1024px) for phone & tablet portrait */}
       <header className="border-b border-[#E4DFD5] bg-white sticky top-0 z-30 no-print">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4 lg:gap-8">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 xl:px-8 h-16 flex items-center justify-between gap-3 xl:gap-8">
           {/* Zone 1: Brand emblem + title + location subtitle */}
           <button
             type="button"
@@ -1599,8 +1599,8 @@ export default function App() {
             </span>
           </button>
 
-          {/* Zone 2: Clean single-line text nav links */}
-          <nav className="hidden md:flex items-center gap-4 lg:gap-6 text-sm font-medium" aria-label="เมนูหลัก">
+          {/* Zone 2: Clean single-line text nav links (shown from 1024px+ to prevent tablet overflow) */}
+          <nav className="hidden lg:flex items-center gap-3.5 xl:gap-6 text-sm font-medium" aria-label="เมนูหลัก">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -1631,10 +1631,10 @@ export default function App() {
               onClick={() => signOut(auth)}
               aria-label="ออกจากระบบ"
               title="ออกจากระบบ"
-              className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3.5 rounded-lg border border-[#E4DFD5] bg-white hover:bg-[#F1EFEA] text-xs font-medium text-[#1C1B18] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3.5 lg:px-2.5 xl:px-3.5 rounded-lg border border-[#E4DFD5] bg-white hover:bg-[#F1EFEA] text-xs font-medium text-[#1C1B18] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">ออกจากระบบ</span>
+              <span className="hidden sm:inline lg:hidden xl:inline">ออกจากระบบ</span>
             </button>
           </div>
         </div>
@@ -1747,10 +1747,10 @@ export default function App() {
       </main>
       {appFooter}
 
-      {/* Mobile bottom navigation bar (compact, <= 15% viewport height) */}
+      {/* Mobile & tablet portrait bottom navigation bar (compact, <= 15% viewport height) */}
       <nav
-        aria-label="เมนูมือถือ"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#E4DFD5] grid grid-cols-5 h-[60px] no-print"
+        aria-label="เมนูมือถือและแท็บเล็ต"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#E4DFD5] grid grid-cols-5 h-[60px] no-print"
       >
         {navItems.map((item) => {
           const Icon = item.icon;
